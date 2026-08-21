@@ -1,0 +1,27 @@
+{
+  "name": "codex-co-engineer-evaluation",
+  "version": "3.3.0",
+  "description": "Independent black-box evaluation harness for Codex-Co-Engineer R1 (E01)",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "cce-eval": "./bin/cce-eval.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "verify:provenance": "node scripts/verify-provenance.mjs fixtures/manifest.json fixtures",
+    "harness": "node bin/cce-eval.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "fixtures/",
+    "scripts/",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT"
+}

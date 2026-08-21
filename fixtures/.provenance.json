@@ -1,0 +1,4 @@
+{
+  "productVersion": "3.3.0",
+  "note": "Run npm pack in a clean checkout of codex-co-engineer@3.3.0 and set product.tarballSha256 in fixtures/manifest.json"
+}
