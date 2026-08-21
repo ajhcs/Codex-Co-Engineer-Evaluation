@@ -1,0 +1,37 @@
+name: eval
+
+on:
+  push:
+    branches: [ main, 'codex/**' ]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify package provenance and fixtures
+        run: |
+          node --version
+          npm --version
+          npm test 2>&1 | head -n 200
+          node scripts/verify-provenance.mjs fixtures/manifest.json fixtures
+          echo "provenance ok"
+          # black-box guard: ensure harness never imports product internals
+          ! grep -R "from.*codex-co-engineer/src" src/ || (echo "internal import detected" && exit 1)
+          ! grep -R "require.*codex-co-engineer" src/ || (echo "internal require detected" && exit 1)
+          echo "black-box guard ok"
+      - name: Run tests
+        run: npm test
+      - name: Build and verify packed-product provenance (mock)
+        run: |
+          node scripts/make-mock-product.mjs /tmp/codex-co-engineer-3.3.0.tgz
+          ls -lh /tmp/codex-co-engineer-3.3.0.tgz
+          sha256sum /tmp/codex-co-engineer-3.3.0.tgz | awk '{print "tarball sha256:", $1}'
+          CCE_TARBALL=/tmp/codex-co-engineer-3.3.0.tgz node scripts/verify-provenance.mjs fixtures/manifest.json fixtures
