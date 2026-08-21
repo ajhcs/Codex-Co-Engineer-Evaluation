@@ -4,18 +4,19 @@ Independent evaluation harness for Codex-Co-Engineer R1. This repository contain
 
 ## Trust Boundary
 
-- **Black-box only**: The harness installs and executes a *packed* Codex-Co-Engineer artifact (`npm pack` tarball) exclusively through public entrypoints (`npm install <tgz>` + `npx <bin>` / `node <bin --help>`). No `import`/`require` of product `src/` or internal modules. Grep-enforced: `src/harness/blackbox.mjs` uses `execFile('npm' …)` and `execFile('node', [binPath,…])` only.
-- **No committed secrets**: Ed25519 keys are supplied by the owner at runtime via `--private`/`--public` flags or `CCE_*` env vars. Private keys are never committed. PEM files are `.gitignored`. Verification uses `node:crypto` (built-in) only.
+- **Black-box only**: The harness installs a *packed* Codex-Co-Engineer artifact (`npm pack` tarball), resolves the exact direct package installed from that artifact, and executes its declared public `bin` with `node <bin> --help` when present. A package without a bin is installation-verified for later public-surface campaigns. The harness never imports or requires product internals and never falls back to a registry-resolving `npx` command.
+- **No committed secrets**: Ed25519 keys are supplied by the owner at runtime via explicit `--private`/`--public` file flags. Private keys are never committed. PEM files are `.gitignored`. Verification uses `node:crypto` (built-in) only.
 - **Deterministic provenance**: Every campaign manifest declares:
   - `product.tarballSha256` (SHA-256 of the packed `*.tgz`)
   - per-fixture `{ path, sha256, commit, bytes }` where `commit` is the immutable Git commit that introduced the fixture and `sha256` is the content digest.
-  `scripts/verify-provenance.mjs` verifies both at CI time. All digests are computed with `node:crypto` SHA-256.
+  `scripts/verify-provenance.mjs` always verifies fixture provenance and verifies the product digest whenever the exact campaign tarball is supplied through `CCE_TARBALL`. CI builds that deterministic artifact, checks its declared digest, and exercises a signed CLI campaign. All digests are computed with `node:crypto` SHA-256.
 - **Bounded, redact-safe outputs**: All harness outputs are capped (64 KiB canonical manifest, 4 KiB per-case logs, 256 KiB summary) and redact PEM blocks / long base64 before printing. Unknown-key, tamper, and unsafe-path failures are deterministic and never leak secrets.
+- **Bounded execution**: `timeoutMs` is one aggregate wall-clock subprocess budget per case across npm initialization, offline installation, and public-bin execution. The public bin receives only process-launch basics plus case-local home/temp paths—never caller provider, registry, cloud, or SSH credentials—and expected artifacts must be regular files rather than symlinks.
 - **R1 version**: This release is **R1 / 3.3.0**. Promotion or branch protection changes are out of scope for this PR and must not be performed by the harness.
 
 ## Requirements
 
-- Node.js >= 20 (ESM, `node --test`, `node:crypto` Ed25519)
+- Linux/POSIX with no-follow file-descriptor support, plus Node.js >= 20 (ESM, `node --test`, `node:crypto` Ed25519)
 - No third-party runtime dependencies
 
 ## Quick Start
@@ -43,12 +44,14 @@ node bin/cce-eval.js run fixtures/manifest.signed.json \
   --fixtures ./fixtures \
   --public /tmp/cce-public.pem
 
-# provenance check (fixture hashes + git commit identities + product sha)
+# provenance check (fixture hashes + git commit identities)
 node scripts/verify-provenance.mjs fixtures/manifest.json fixtures
+# Add the exact artifact named by the manifest to verify its product digest too.
 CCE_TARBALL=/tmp/codex-co-engineer-3.3.0.tgz node scripts/verify-provenance.mjs fixtures/manifest.json fixtures
 
 # tests (tamper, unknown-key, unsafe path, internal-import guard)
-npm test
+# Use a task-specific writable npm cache so pack/install is deterministic and sandbox-safe.
+NPM_CONFIG_CACHE=/tmp/codex-r1-e01-repair-npm-cache npm test
 ```
 
 ## Campaign Manifest Schema
@@ -72,7 +75,7 @@ Rules enforced in `src/manifest/schema.mjs`:
 
 - `campaignId` / case `id` match `^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$`, bounded lengths.
 - All paths are safe relative paths: no absolute, no `..`, no empty segments, ≤256 chars, ≤64 cases, ≤64 fixtures, prompts ≤4096 chars, total canonical bytes ≤64 KiB.
-- Unknown top-level keys rejected. `createdAt` must be ISO-8601 UTC. `tarballSha256`/`sha256` are 64-char lowercase hex; `commit` is 40-char hex.
+- Unknown top-level keys rejected. `createdAt` must be exact RFC-3339 UTC, with optional 1–3 digit fractional seconds. `tarballSha256`/`sha256` are 64-char lowercase hex; `commit` is 40-char hex. Signed campaigns reject the all-zero commit sentinel.
 - Deterministic canonicalization (`src/manifest/canonicalize.mjs`): recursive lexicographic key sort, array order preserved, `JSON.stringify` without whitespace, bounded and depth-limited.
 
 Signing (`src/manifest/signing.mjs`): Ed25519 over canonical bytes using `node:crypto`. Envelope is `{ manifest, signatures: [{ keyId, algorithm: "ed25519", signature: "base64" }] }`. `keyId` is truncated SHA-256 of SPKI DER (16 hex). Verification requires at least one trusted key; unknown-key and tampered bytes are rejected.
@@ -82,7 +85,7 @@ Signing (`src/manifest/signing.mjs`): Ed25519 over canonical bytes using `node:c
 Fixtures live under `fixtures/` and are content-addressed. `src/harness/provenance.mjs` provides:
 
 - `sha256File(path)` and `recordProductProvenance(tarballPath)` (packed-product SHA-256)
-- `verifyFixtureProvenance(fixtures, { fixturesRoot, gitRoot })` — checks each fixture's SHA-256 and that `commit` exists via `git cat-file -t`, with `bytes` size check. Digests are immutable; CI fails on tamper.
+- `verifyFixtureProvenance(fixtures, { fixturesRoot, gitRoot })` — reads bounded regular files through no-follow descriptors, checks each fixture's SHA-256/bytes, rejects symlink escapes, and when `commit` is set (non-zero) requires a Git root, proves the object is a commit, binds the fixture to its repository-relative path via `git ls-tree`, retrieves blob bytes via `git show`, and requires those bytes to match both provenance metadata and the current fixture. Digests are immutable; CI fails on tamper.
 
 Generate fixture provenance (example):
 
@@ -94,15 +97,16 @@ node -e "import('./src/harness/provenance.mjs').then(async m=>{ const f=await m.
 
 `src/harness/blackbox.mjs` (`runCampaign`):
 
-1. Validates manifest, verifies signatures (if envelope), checks fixture provenance and product SHA-256.
-2. For each case, creates an isolated `tmpdir/cce-harness-…/case-<id>/work`, copies the fixture (size-capped), writes `prompt.txt`, runs `npm init -y --silent` + `npm install --silent <tarball>` via `execFile` (no shell), discovers the product's public `bin` from `node_modules/*/package.json`, executes `node <bin> --help` or `npx --yes <bin> --help` (public entry only), bounds and redacts output, checks `expectedArtifacts`.
-3. Returns a bounded, deterministic summary with per-case `ok`, `boundedOutput`, `exitCode`, and a digest over case outcomes.
+1. Validates the manifest; signed envelopes fail-closed against supplied trusted public keys, and configuring trusted keys requires a signed envelope (no unsigned shape downgrade).
+2. Checks fixture provenance (content hash, no-follow containment, strict Git path/blob binding), reads one bounded regular-file tarball snapshot, verifies its SHA-256, and installs only a private staged copy.
+3. For each case, creates an isolated `tmpdir/cce-harness-…/case-<id>/work`, copies and re-hashes the fixture, writes `prompt.txt`, runs `npm init -y --silent` + `npm install --offline --ignore-scripts --no-audit --no-fund <staged-tarball>` with a fresh per-case cache via `execFile` (no shell), resolves the one direct installed package, and executes only that package's declared public `bin` with `node <bin> --help` when present. Init, install, and execution share one aggregate case deadline. The public-bin child receives an allowlisted process environment with case-local home/temp paths. It never selects a transitive dependency bin or invokes `npx`.
+4. Returns a compact UTF-8-byte-bounded, deterministic summary with per-case `ok`, `boundedOutput`, `exitCode`, and a digest over case outcomes, then removes harness-owned temporary roots. A caller-supplied `workRoot` remains caller-owned. The CLI exits nonzero whenever any case failed.
 
 The harness never does `import('product/src/...')` — violation is caught by `assertNoInternalImport` and by a test that greps `src/` for `from.*product` / `/src/` imports.
 
 ## CI
 
-`.github/workflows/eval.yml` runs `npm test` and `node scripts/verify-provenance.mjs` on Node 20. No secrets are required; keys are ephemeral in CI (or supplied via repository secrets at evaluation time).
+`.github/workflows/eval.yml` runs an authoritative unpiped `npm test`, builds the deterministic mock product on Node 20, verifies its declared SHA plus fixture Git/content provenance, and executes a signed CLI campaign with ephemeral keys (using `NPM_CONFIG_CACHE=/tmp/codex-r1-e01-repair-npm-cache`). No repository secrets are required.
 
 ## License
 

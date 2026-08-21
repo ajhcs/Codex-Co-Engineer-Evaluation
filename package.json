@@ -11,7 +11,7 @@
     "cce-eval": "./bin/cce-eval.js"
   },
   "scripts": {
-    "test": "node --test test/**/*.test.mjs",
+    "test": "node --test",
     "verify:provenance": "node scripts/verify-provenance.mjs fixtures/manifest.json fixtures",
     "harness": "node bin/cce-eval.js"
   },

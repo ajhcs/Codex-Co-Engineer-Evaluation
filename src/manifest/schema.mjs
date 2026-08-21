@@ -177,7 +177,10 @@ function isValidISO8601(s) {
   if (Number.isNaN(d.getTime())) return false;
   // year bounds
   if (d.getUTCFullYear() < 2020 || d.getUTCFullYear() > 2100) return false;
-  return d.toISOString() === s || d.toISOString().replace(/\.\d{3}Z$/,'.000Z') === s || new Date(s).toISOString() === s;
+  const normalized = s.includes('.')
+    ? s.replace(/\.(\d{1,3})Z$/, (_, fraction) => `.${fraction.padEnd(3, '0')}Z`)
+    : s.replace(/Z$/, '.000Z');
+  return d.toISOString() === normalized;
 }
 
 export function isSafeRelativePath(p) {

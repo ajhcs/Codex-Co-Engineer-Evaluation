@@ -8,13 +8,13 @@ cce-eval — independent black-box harness for Codex-Co-Engineer R1 (v3.3.0)
 Usage:
   cce-eval validate <manifest.json>
   cce-eval canonicalize <manifest.json> [out.json]
-  cce-eval keygen [--private <priv.pem>] [--public <pub.pem>]
+  cce-eval keygen --private <priv.pem> --public <pub.pem>
   cce-eval sign <manifest.json> --private <priv.pem> [--out <envelope.json>]
   cce-eval verify <envelope.json> --public <pub.pem>
   cce-eval run <envelope.json> --tarball <product.tgz> --fixtures <dir> [--public <pub.pem>] [--work-root <dir>]
 
 Trust boundary:
-  - Harness installs/executes only via packed tarball public entrypoints (npm install + npx/node bin).
+  - Harness installs the packed tarball offline and executes its contained public bin with node.
   - No import of product internals. Manifest canonicalization + Ed25519 signatures enforce integrity.
   - Fixture provenance verified via sha256 + git commit (immutable).
   - No secrets committed; owner supplies Ed25519 PEM keys.
@@ -52,7 +52,10 @@ async function main() {
         await cmdCanonicalize(pos[0], pos[1] || flags.out); break;
       }
       case 'keygen': {
-        await cmdKeygen(flags.private || flags.outPrivate, flags.public || flags.outPublic); break;
+        const privatePath = flags.private || flags.outPrivate;
+        const publicPath = flags.public || flags.outPublic;
+        if (!privatePath || !publicPath) throw new Error('keygen requires --private <priv.pem> and --public <pub.pem>');
+        await cmdKeygen(privatePath, publicPath); break;
       }
       case 'sign': {
         if (!pos[0]) throw new Error('manifest path required');

@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { canonicalize, canonicalJsonString } from '../src/manifest/canonicalize.mjs';
 import { validateManifest, isSafeRelativePath } from '../src/manifest/schema.mjs';
 import { generateEd25519KeyPair, signManifest, verifySignedManifest } from '../src/manifest/signing.mjs';
-import { readFile } from 'node:fs/promises';
+import { chmod, lstat, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { cmdKeygen } from '../src/cli/commands.mjs';
 
 describe('canonicalize', () => {
   it('sorts keys deterministically', () => {
@@ -33,6 +36,21 @@ describe('schema', () => {
   it('accepts valid manifest', () => {
     const r = validateManifest(valid);
     assert.equal(r.ok, true);
+  });
+  it('accepts exact RFC-3339 UTC seconds with or without fractional milliseconds', () => {
+    for (const createdAt of [
+      '2026-08-21T00:00:00Z',
+      '2026-08-21T00:00:00.1Z',
+      '2026-08-21T00:00:00.12Z',
+      '2026-08-21T00:00:00.123Z',
+    ]) {
+      const manifest = structuredClone(valid);
+      manifest.createdAt = createdAt;
+      assert.equal(validateManifest(manifest).ok, true, createdAt);
+    }
+    const impossible = structuredClone(valid);
+    impossible.createdAt = '2026-02-30T00:00:00Z';
+    assert.equal(validateManifest(impossible).ok, false);
   });
   it('rejects unsafe path traversal', () => {
     const m = structuredClone(valid);
@@ -72,6 +90,42 @@ describe('schema', () => {
 });
 
 describe('signing', () => {
+  it('never prints a private key fallback and requires distinct output paths', async () => {
+    await assert.rejects(() => cmdKeygen(), /requires separate private and public output paths/);
+    const root = await mkdtemp(join(tmpdir(), 'cce-keygen-'));
+    try {
+      const privatePath = join(root, 'private.pem');
+      const publicPath = join(root, 'public.pem');
+      await assert.rejects(() => cmdKeygen(privatePath, privatePath), /must differ/);
+      const pair = await cmdKeygen(privatePath, publicPath);
+      assert.match(await readFile(privatePath, 'utf8'), /BEGIN PRIVATE KEY/);
+      assert.match(await readFile(publicPath, 'utf8'), /BEGIN PUBLIC KEY/);
+      assert.equal((await stat(privatePath)).mode & 0o077, 0);
+      await chmod(privatePath, 0o644);
+      await cmdKeygen(privatePath, publicPath);
+      assert.equal((await stat(privatePath)).mode & 0o077, 0, 'overwrite must restore private mode');
+
+      const privateVictim = join(root, 'private-victim.txt');
+      const publicVictim = join(root, 'public-victim.txt');
+      await writeFile(privateVictim, 'private victim must remain untouched');
+      await writeFile(publicVictim, 'public victim must remain untouched');
+      await rm(privatePath);
+      await rm(publicPath);
+      await symlink(privateVictim, privatePath);
+      await symlink(publicVictim, publicPath);
+      await cmdKeygen(privatePath, publicPath);
+      assert.equal((await lstat(privatePath)).isSymbolicLink(), false);
+      assert.equal((await lstat(publicPath)).isSymbolicLink(), false);
+      assert.equal(await readFile(privateVictim, 'utf8'), 'private victim must remain untouched');
+      assert.equal(await readFile(publicVictim, 'utf8'), 'public victim must remain untouched');
+      assert.equal((await stat(privatePath)).mode & 0o077, 0);
+      assert.equal((await readdir(root)).some((name) => name.endsWith('.tmp')), false);
+      assert.equal(pair.privatePem.includes('BEGIN PRIVATE KEY'), true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it('signs and verifies roundtrip', () => {
     const manifest = {
       schemaVersion: "1.0.0",

@@ -5,20 +5,20 @@
   "harnessVersion": "3.3.0",
   "description": "R1 E01 deterministic demo campaign",
   "product": {
-    "tarballSha256": "d9efcc74efa3b67dd5d09cea48ac851f2aece14e50de84016d24b6f478ad4c19",
+    "tarballSha256": "84f3071d043fb5b21904b0103daf4ceb3c9d9d06dc78dfdc8af96d740f691a76",
     "version": "3.3.0"
   },
   "fixtures": [
     {
       "path": "hello/input.txt",
       "sha256": "9fb4c05f609e894e051de970696b14dd79da1cf78b33ffd5ca1d42b41c291e3c",
-      "commit": "2dcebe2d6ec354891e057301dcd85d5646407a0d",
+      "commit": "55c1b5dfc413439c9dcf919843311287a006fa44",
       "bytes": 22
     },
     {
       "path": "demo.txt",
       "sha256": "9c38be8107642e74c5ae7566af83f16d4fec922266675dc40d97ded6f021eda6",
-      "commit": "2dcebe2d6ec354891e057301dcd85d5646407a0d",
+      "commit": "55c1b5dfc413439c9dcf919843311287a006fa44",
       "bytes": 15
     }
   ],
