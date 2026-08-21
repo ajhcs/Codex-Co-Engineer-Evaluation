@@ -1,0 +1,10 @@
+node_modules/
+*.tgz
+*.pem
+*.key
+dist/
+tmp/
+.cce-work/
+coverage/
+.DS_Store
+.env
