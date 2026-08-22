@@ -1,0 +1,65 @@
+[
+  {
+    "scenario": "attention-rounds.json",
+    "scenarioId": "attention-rounds",
+    "receipt": "goldens/attention-rounds.receipt.json",
+    "receiptSha256": "7e37cb1f8c47136ea151abffc074df757908e2c487b699cddcdcb83f4b1abfa4",
+    "receiptBytes": 2221
+  },
+  {
+    "scenario": "cancel-mixed.json",
+    "scenarioId": "cancel-mixed",
+    "receipt": "goldens/cancel-mixed.receipt.json",
+    "receiptSha256": "2e43fb5947b4558d6f32ee2ad9264f9d53b4a4057069bd81ef535a930bcb513a",
+    "receiptBytes": 3472
+  },
+  {
+    "scenario": "cloud-callbacks.json",
+    "scenarioId": "cloud-callbacks",
+    "receipt": "goldens/cloud-callbacks.receipt.json",
+    "receiptSha256": "41b3cdf36a7683dcb85a274929e08062ccd3cdf8383745a7b0126739e35d9866",
+    "receiptBytes": 1714
+  },
+  {
+    "scenario": "cloud-drift.json",
+    "scenarioId": "cloud-drift",
+    "receipt": "goldens/cloud-drift.receipt.json",
+    "receiptSha256": "55f1115958e8c83cf47d004624f301c2e517fbe3b19f2f0c24ab30852cab05af",
+    "receiptBytes": 1727
+  },
+  {
+    "scenario": "fallback-controls.json",
+    "scenarioId": "fallback-controls",
+    "receipt": "goldens/fallback-controls.receipt.json",
+    "receiptSha256": "9dc13b01fc58298debb233a63944cd4ee0fc89b8457f2d1be564a19e19cb9b87",
+    "receiptBytes": 2282
+  },
+  {
+    "scenario": "oneshot-silence-deadline.json",
+    "scenarioId": "oneshot-silence-deadline",
+    "receipt": "goldens/oneshot-silence-deadline.receipt.json",
+    "receiptSha256": "ed178e70ac13f1465572882b7ea0c1aa07cae78903a0a7af0016d9b10f217fdb",
+    "receiptBytes": 1309
+  },
+  {
+    "scenario": "oneshot-uncertain-noreplay.json",
+    "scenarioId": "oneshot-uncertain-noreplay",
+    "receipt": "goldens/oneshot-uncertain-noreplay.receipt.json",
+    "receiptSha256": "2c91157d13794ac75b1db0efc36d25908db2ffb24fff0060dcdb56a15113029a",
+    "receiptBytes": 1353
+  },
+  {
+    "scenario": "persistent-disconnect-recovery.json",
+    "scenarioId": "persistent-disconnect-recovery",
+    "receipt": "goldens/persistent-disconnect-recovery.receipt.json",
+    "receiptSha256": "886f7e4e893575729cf3632cbd9edd46c23b81cce5539e89592e9e5f87ef778c",
+    "receiptBytes": 1543
+  },
+  {
+    "scenario": "persistent-normal.json",
+    "scenarioId": "persistent-normal",
+    "receipt": "goldens/persistent-normal.receipt.json",
+    "receiptSha256": "02209db44e0cbbf35378588355869016e71e1219ff84e0a61e806e93c41b8211",
+    "receiptBytes": 1473
+  }
+]

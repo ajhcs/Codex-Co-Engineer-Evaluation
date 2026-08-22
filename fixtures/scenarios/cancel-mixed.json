@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "cancel-mixed",
+  "createdAt": "2026-08-22T00:00:00.000Z",
+  "fleetVersion": "3.3.0",
+  "description": "Cancel phases: pre-dispatch confirm, post-dispatch confirm, lost confirmation.",
+  "assignments": [
+    {
+      "assignmentId": "pre-dispatch",
+      "transport": "persistent",
+      "deadlineMs": 50000
+    },
+    {
+      "assignmentId": "confirmed",
+      "transport": "persistent",
+      "deadlineMs": 50000
+    },
+    {
+      "assignmentId": "lost",
+      "transport": "one-shot",
+      "deadlineMs": 50000
+    },
+    {
+      "assignmentId": "cloud-cancel",
+      "transport": "cloud",
+      "deadlineMs": 50000,
+      "cloud": {
+        "branch": "codex/run-e03/cloud-cancel",
+        "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "pushed": true
+      }
+    }
+  ],
+  "steps": [
+    {
+      "at": 10,
+      "op": "cancel",
+      "assignmentId": "pre-dispatch"
+    },
+    {
+      "at": 20,
+      "op": "dispatch",
+      "assignmentId": "confirmed"
+    },
+    {
+      "at": 30,
+      "op": "cancel",
+      "assignmentId": "confirmed"
+    },
+    {
+      "at": 40,
+      "op": "dispatch",
+      "assignmentId": "lost"
+    },
+    {
+      "at": 50,
+      "op": "cancel",
+      "assignmentId": "lost",
+      "loseConfirmation": true
+    },
+    {
+      "at": 60,
+      "op": "dispatch",
+      "assignmentId": "cloud-cancel"
+    },
+    {
+      "at": 70,
+      "op": "disconnect",
+      "target": "cloud-cancel"
+    },
+    {
+      "at": 80,
+      "op": "cancel",
+      "assignmentId": "cloud-cancel"
+    },
+    {
+      "at": 90,
+      "op": "reconnect",
+      "target": "cloud-cancel"
+    },
+    {
+      "at": 100,
+      "op": "terminal",
+      "assignmentId": "lost",
+      "outcome": "failed"
+    }
+  ]
+}

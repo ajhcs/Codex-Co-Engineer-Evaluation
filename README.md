@@ -153,6 +153,50 @@ All identifiers are derived from canonical SHA-256 over bounded inputs — no
 randomness — so identical operation sequences produce byte-identical journals
 and digests on every run.
 
+### Virtual clock, disconnect controls, and scenarios
+
+`src/fleet/clock.mjs` provides `VirtualClock`: a bounded, monotonic,
+integer-millisecond clock. No fleet module reads wall-clock time or schedules
+real timers, so deadline expiry, silence windows, and late-event ordering are
+bit-reproducible.
+
+`src/fleet/scenario.mjs` executes strict JSON scenarios on that clock:
+
+- **Assignments (1–8).** Each declares one transport, a virtual deadline
+  (1..600000 ms), and, for cloud, the branch/base-SHA/pushed spec.
+- **Steps (≤256).** Ordered by `(at, index)` on the virtual clock:
+  `dispatch` (with `severAfterIntent` uncertainty), `progress`, `attention`,
+  `reply`, `terminal`, `callback`, `mutate` (identity drift), `reconcile`,
+  `cancel` (with `loseConfirmation`), `disconnect` / `reconnect`
+  (deterministic disconnect controls targeting one or `*` assignments),
+  `restart` (snapshot/restore of every lane), and `fallback`
+  (rejected after any possible dispatch).
+- **Deadline and silence oracle.** A dispatched, unsettled, non-cancelled,
+  certain lane whose deadline passes is marked `timedOut` on the virtual
+  clock; with zero provider events since dispatch it is additionally marked
+  `silentTimeout`. Terminals arriving after settle are late evidence.
+- **Wake-reason oracle.** Attention, terminal, cancellation, reconcile, and
+  deadline events are actionable wakes; routine progress is suppressed, so
+  receipts prove routine text never wakes the aggregate wait.
+- **Bounded content-free receipts.** Receipts carry identifiers, states,
+  counters, wake reasons, and journal digests — never prompts, responses, or
+  credentials — serialized as canonical JSON under the 64 KiB bound. The
+  receipt includes fault-containment counters (replays rejected, duplicate
+  callbacks suppressed, late terminals recorded, cancel losses, restarts
+  survived, unsupported replies rejected).
+
+CLI:
+
+```bash
+node bin/cce-eval.js fleet-run fixtures/scenarios/persistent-normal.json
+# byte-identical output on every run; --out <path> writes the receipt instead
+```
+
+`scripts/generate-fleet-goldens.mjs` regenerates `fixtures/goldens/` and
+refuses to write unless two consecutive runs of every scenario are
+byte-identical — deterministic two-run evidence is a generation precondition.
+`fixtures/goldens/index.json` records each receipt's SHA-256 and byte size.
+
 ## CI
 
 `.github/workflows/eval.yml` runs an authoritative unpiped `npm test`, builds the deterministic mock product on Node 20, verifies its declared SHA plus fixture Git/content provenance, and executes a signed CLI campaign with ephemeral keys (using `NPM_CONFIG_CACHE=/tmp/codex-r1-e01-repair-npm-cache`). No repository secrets are required.

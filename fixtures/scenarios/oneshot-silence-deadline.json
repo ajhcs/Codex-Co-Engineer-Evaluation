@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "oneshot-silence-deadline",
+  "createdAt": "2026-08-22T00:00:00.000Z",
+  "fleetVersion": "3.3.0",
+  "description": "Provider silence through the deadline; late terminal after timeout evidence.",
+  "assignments": [
+    {
+      "assignmentId": "muse",
+      "transport": "one-shot",
+      "deadlineMs": 30000
+    }
+  ],
+  "steps": [
+    {
+      "at": 10,
+      "op": "dispatch",
+      "assignmentId": "muse"
+    },
+    {
+      "at": 40000,
+      "op": "terminal",
+      "assignmentId": "muse",
+      "outcome": "failed"
+    }
+  ]
+}
