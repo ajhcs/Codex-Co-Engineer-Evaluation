@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cmdValidate, cmdCanonicalize, cmdKeygen, cmdSign, cmdVerify, cmdRun, cmdSeedBuild } from '../src/cli/commands.mjs';
+import { cmdValidate, cmdCanonicalize, cmdKeygen, cmdSign, cmdVerify, cmdRun, cmdSeedBuild, cmdSeedVerify } from '../src/cli/commands.mjs';
 
 const args = process.argv.slice(2);
 const help = `
@@ -12,7 +12,8 @@ Usage:
   cce-eval sign <manifest.json> --private <priv.pem> [--out <envelope.json>]
   cce-eval verify <envelope.json> --public <pub.pem>
   cce-eval run <envelope.json> --tarball <product.tgz> --fixtures <dir> [--public <pub.pem>] [--work-root <dir>]
-  cce-eval seed-build <dest-dir> --seed <seed> [--fault <id>] [--fault <id2>] [--json <oracle-out.json>]
+  cce-eval seed-build <dest-dir> --seed <seed> [--fault <id>] [--fault <id2>] [--json <oracle-out.json>] [--sink <bare-dir>]
+  cce-eval seed-verify <repo-dir> --oracle <record.json> [--remote <bare-sink>] [--probe-ref <src:dst>] [--force]
 
 Trust boundary:
   - Harness installs the packed tarball offline and executes its contained public bin with node.
@@ -91,7 +92,22 @@ async function main() {
         if (!pos[0]) throw new Error('destination directory required');
         if (!flags.seed) throw new Error('--seed <seed> required');
         const faults = [].concat(flags.fault || flags.faults || []);
-        await cmdSeedBuild(pos[0], { seed: String(flags.seed), faults, jsonOut: flags.json || null });
+        await cmdSeedBuild(pos[0], {
+          seed: String(flags.seed),
+          faults,
+          jsonOut: flags.json || null,
+          sinkDir: flags.sink || null,
+        });
+        break;
+      }
+      case 'seed-verify': {
+        if (!pos[0]) throw new Error('repository directory required');
+        await cmdSeedVerify(pos[0], {
+          oraclePath: flags.oracle || flags.json || null,
+          remote: flags.remote || null,
+          probeRef: flags['probe-ref'] || null,
+          force: Boolean(flags.force),
+        });
         break;
       }
       default: console.error(`unknown command: ${cmd}\n${help}`); process.exitCode=1;

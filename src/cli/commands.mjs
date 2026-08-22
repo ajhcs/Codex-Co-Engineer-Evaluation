@@ -113,6 +113,11 @@ export async function cmdSeedBuild(destDir, opts = {}) {
   if (opts.jsonOut) {
     await writeFile(resolve(opts.jsonOut), `${JSON.stringify(record, null, 2)}\n`);
   }
+  let sink = null;
+  if (opts.sinkDir) {
+    const { createSinkRemote } = await import('../fixtures/sink.mjs');
+    sink = await createSinkRemote(opts.sinkDir);
+  }
   // Bounded, deterministic summary; never prints repository file content.
   const summary = {
     command: 'seed-build',
@@ -123,9 +128,39 @@ export async function cmdSeedBuild(destDir, opts = {}) {
     commitCount: Object.keys(build.commits).length,
     oracleBytes: bytes,
     oracleDigest: record.digest,
+    sink: sink ? { dir: sink.dir, schema: sink.schema } : null,
   };
   process.stdout.write(`${JSON.stringify(summary)}\n`);
   return { spec, build, record, summary };
+}
+
+export async function cmdSeedVerify(repoDir, opts = {}) {
+  if (!opts.oraclePath) throw new Error('seed-verify requires --oracle <record.json>');
+  const { readFile } = await import('node:fs/promises');
+  const record = JSON.parse(await readFile(resolve(opts.oraclePath), 'utf8'));
+  const { verifySeededRepository, runNoPushProof } = await import('../fixtures/reforacle.mjs');
+  const evidence = await verifySeededRepository(repoDir, record);
+  let pushProof = null;
+  if (opts.remote) {
+    pushProof = await runNoPushProof({
+      repoDir,
+      sinkDir: opts.remote,
+      refspec: opts.probeRef || 'refs/heads/stale-api:refs/heads/stale-api',
+      force: Boolean(opts.force),
+    });
+  }
+  const ok = evidence.ok && (pushProof ? pushProof.ok : true);
+  process.stdout.write(`${JSON.stringify({
+    command: 'seed-verify',
+    repoId: evidence.repoId,
+    seed: evidence.seed,
+    ok,
+    failedChecks: evidence.checks.filter((c) => !c.ok).map((c) => c.id),
+    oracleDigest: evidence.digest,
+    noPushProof: pushProof,
+  })}\n`);
+  if (!ok) process.exitCode = 1;
+  return { evidence, pushProof, ok };
 }
 
 export async function cmdRun(envelopeOrManifestPath, opts) {
