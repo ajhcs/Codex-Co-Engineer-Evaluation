@@ -10,16 +10,70 @@
   },
   "fixtures": [
     {
+      "path": "demo.txt",
+      "sha256": "9c38be8107642e74c5ae7566af83f16d4fec922266675dc40d97ded6f021eda6",
+      "commit": "55c1b5dfc413439c9dcf919843311287a006fa44",
+      "bytes": 15
+    },
+    {
       "path": "hello/input.txt",
       "sha256": "9fb4c05f609e894e051de970696b14dd79da1cf78b33ffd5ca1d42b41c291e3c",
       "commit": "55c1b5dfc413439c9dcf919843311287a006fa44",
       "bytes": 22
     },
     {
-      "path": "demo.txt",
-      "sha256": "9c38be8107642e74c5ae7566af83f16d4fec922266675dc40d97ded6f021eda6",
-      "commit": "55c1b5dfc413439c9dcf919843311287a006fa44",
-      "bytes": 15
+      "path": "scenarios/attention-rounds.json",
+      "sha256": "46debfe246c1e4d1101f6ea016c3266a653aa2c622a2025b0b8255549a3116d0",
+      "commit": "0a2d320a561318e3bf261b2752eff6639cf1ed9f",
+      "bytes": 1687
+    },
+    {
+      "path": "scenarios/cancel-mixed.json",
+      "sha256": "b904ce2c345135d6e9af4f82f1202447e29e6ba9ada44385b2654a4a38409a0a",
+      "commit": "0a2d320a561318e3bf261b2752eff6639cf1ed9f",
+      "bytes": 1767
+    },
+    {
+      "path": "scenarios/cloud-callbacks.json",
+      "sha256": "2dc1fa2e62d8dd48a895e0937067756e6236fe44423232f7571ef13132ff64e5",
+      "commit": "0a2d320a561318e3bf261b2752eff6639cf1ed9f",
+      "bytes": 1292
+    },
+    {
+      "path": "scenarios/cloud-drift.json",
+      "sha256": "fd9b187c2cc1317b3015467ff53a5309c88bdeea3863a154504176fb499b0ac7",
+      "commit": "0a2d320a561318e3bf261b2752eff6639cf1ed9f",
+      "bytes": 1040
+    },
+    {
+      "path": "scenarios/fallback-controls.json",
+      "sha256": "b55b743037c8b7eb7d618d38be0c56ef7c7e03d133fb45889db5d52b9ad477a9",
+      "commit": "0a2d320a561318e3bf261b2752eff6639cf1ed9f",
+      "bytes": 1184
+    },
+    {
+      "path": "scenarios/oneshot-silence-deadline.json",
+      "sha256": "13dbbe9aa414e48f684a39f4c5f4f82e5fb2c94363cbe7f683752a617ef9f94d",
+      "commit": "0a2d320a561318e3bf261b2752eff6639cf1ed9f",
+      "bytes": 576
+    },
+    {
+      "path": "scenarios/oneshot-uncertain-noreplay.json",
+      "sha256": "3405b45a7ff10ef14e61c930452a54629df870d15fe0422a2738bcc645f651ba",
+      "commit": "0a2d320a561318e3bf261b2752eff6639cf1ed9f",
+      "bytes": 843
+    },
+    {
+      "path": "scenarios/persistent-disconnect-recovery.json",
+      "sha256": "6f987ba28b93caa05ff180cd3785423178f8b43b8a879488bc28b3feb2c2f1e0",
+      "commit": "0a2d320a561318e3bf261b2752eff6639cf1ed9f",
+      "bytes": 1130
+    },
+    {
+      "path": "scenarios/persistent-normal.json",
+      "sha256": "1c63bc4405379344dffc155411377030e72c8e5a57bb7012054c2cb83ef44def",
+      "commit": "0a2d320a561318e3bf261b2752eff6639cf1ed9f",
+      "bytes": 1028
     }
   ],
   "cases": [

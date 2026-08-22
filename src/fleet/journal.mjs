@@ -55,6 +55,7 @@ function redactString(s) {
   return s
     .replace(/-----BEGIN ([^-]+)-----[\s\S]*?-----END \1-----/g, '[REDACTED-BLOCK]')
     .replace(/[A-Za-z0-9+/]{60,}={0,2}/g, '[REDACTED-B64]')
+    .replace(/\bauthorization\s*:\s*(?:bearer|basic)\s+[^\r\n]*/giu, 'authorization=[REDACTED]')
     .replace(/\b(api[_-]?key|token|secret|password)\s*[:=]\s*[^\r\n]*/giu, '$1=[REDACTED]');
 }
 

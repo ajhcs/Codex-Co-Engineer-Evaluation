@@ -35,6 +35,15 @@ jobs:
           ! grep -R "from.*codex-co-engineer/src" src/ || (echo "internal import detected" && exit 1)
           ! grep -R "require.*codex-co-engineer" src/ || (echo "internal require detected" && exit 1)
           echo "black-box guard ok"
+      - name: Fleet golden two-run determinism
+        run: |
+          cp -r fixtures/scenarios /tmp/cce-r1-e03-scenarios
+          node scripts/generate-fleet-goldens.mjs /tmp/cce-r1-e03-scenarios /tmp/cce-r1-e03-goldens
+          diff -r fixtures/goldens /tmp/cce-r1-e03-goldens
+          node bin/cce-eval.js fleet-run fixtures/scenarios/fallback-controls.json > /tmp/cce-r1-e03-run-a.json
+          node bin/cce-eval.js fleet-run fixtures/scenarios/fallback-controls.json > /tmp/cce-r1-e03-run-b.json
+          cmp /tmp/cce-r1-e03-run-a.json /tmp/cce-r1-e03-run-b.json
+          echo "fleet two-run determinism ok"
       - name: Run tests
         run: npm test
       - name: Exercise signed CLI campaign end to end

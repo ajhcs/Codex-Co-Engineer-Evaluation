@@ -192,6 +192,12 @@ node bin/cce-eval.js fleet-run fixtures/scenarios/persistent-normal.json
 # byte-identical output on every run; --out <path> writes the receipt instead
 ```
 
+Provenance split (E01 rules preserved): scenario *inputs* are committed data
+bound by `fixtures/manifest.json` entries (SHA-256 + introducing commit,
+verified by `scripts/verify-provenance.mjs`); generated golden *receipts* are
+content-bound by `fixtures/goldens/index.json` and proven reproducible by the
+two-run regeneration tests.
+
 `scripts/generate-fleet-goldens.mjs` regenerates `fixtures/goldens/` and
 refuses to write unless two consecutive runs of every scenario are
 byte-identical — deterministic two-run evidence is a generation precondition.

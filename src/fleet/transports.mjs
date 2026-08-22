@@ -145,11 +145,14 @@ class TransportBase {
     this.flushQueue();
   }
 
-  /** Run now when connected; otherwise queue bounded redelivery. */
-  holdOrRun(run) {
+  /**
+   * Run a provider-originated operation now when connected, otherwise queue
+   * bounded redelivery. Results are uniform: `{accepted, op, ...}` plus
+   * `delivered`/`queued` transport detail.
+   */
+  holdOrRun(op, run) {
     if (this.linkUp) {
-      run();
-      return { delivered: true };
+      return { ...run(), op, delivered: true };
     }
     if (this.queue.length >= MAX_QUEUED_PROVIDER_EVENTS) {
       throw new Error(`transport: provider event queue bound ${MAX_QUEUED_PROVIDER_EVENTS} reached`);
@@ -157,7 +160,7 @@ class TransportBase {
     this.queue.push(run);
     this.droppedEvents += 1;
     this.journal.record('event_dropped', { assignmentId: this.assignmentId });
-    return { delivered: false, queued: true };
+    return { accepted: true, op, delivered: false, queued: true };
   }
 
   flushQueue() {
@@ -225,10 +228,11 @@ class TransportBase {
   deliverProgress({ bytes } = {}) {
     checkKeys({ bytes }, PROGRESS_OP_KEYS, 'progress');
     if (bytes !== undefined) checkNonNegativeInt(bytes, 'progress.bytes');
-    return this.holdOrRun(() => {
+    return this.holdOrRun('progress', () => {
       this.journal.record('progress', {
         assignmentId: this.assignmentId, bytes: bytes ?? 0, wake: 'none',
       });
+      return { accepted: true, bytes: bytes ?? 0 };
     });
   }
 
@@ -237,7 +241,7 @@ class TransportBase {
     if (!TERMINAL_OUTCOMES.includes(outcome)) {
       throw new Error(`terminal: outcome must be one of ${TERMINAL_OUTCOMES.join('|')}`);
     }
-    return this.holdOrRun(() => this.applyTerminal(outcome));
+    return this.holdOrRun('terminal', () => this.applyTerminal(outcome));
   }
 
   applyTerminal(outcome) {
@@ -428,18 +432,18 @@ export class PersistentTransport extends TransportBase {
   raiseAttention({ questionId } = {}) {
     checkKeys({ questionId }, ATTENTION_OP_KEYS, 'attention');
     checkId(questionId, 'questionId');
-    return this.holdOrRun(() => {
+    return this.holdOrRun('attention', () => {
       if (!this.sessionOpen) {
         // No active session: a provider question cannot exist yet.
         this.journal.record('event_dropped', { assignmentId: this.assignmentId });
-        return;
+        return { accepted: false, questionId, reason: 'session_not_open' };
       }
       if (this.questions.has(questionId)) {
         this.journal.record('attention', {
           assignmentId: this.assignmentId, sessionId: this.sessionId,
           questionId, duplicate: true, wake: 'attention',
         });
-        return;
+        return { accepted: true, questionId, duplicate: true };
       }
       // At most one execution-time reply round: a second new question after
       // that round becomes unresolved evidence, never a fresh continuation.
@@ -454,6 +458,7 @@ export class PersistentTransport extends TransportBase {
         assignmentId: this.assignmentId, sessionId: this.sessionId,
         questionId, replySupported, wake: 'attention',
       });
+      return { accepted: true, questionId, replySupported };
     });
   }
 
@@ -533,6 +538,21 @@ export class PersistentTransport extends TransportBase {
   }
 
   restoreSpecific(specific) {
+    if (
+      !Array.isArray(specific.questions)
+      || (specific.sessionId !== null && typeof specific.sessionId !== 'string')
+      || typeof specific.sessionOpen !== 'boolean'
+      || typeof specific.replyRoundUsed !== 'boolean'
+      || typeof specific.unresolvedAttention !== 'boolean'
+    ) {
+      throw new Error('restore: malformed persistent snapshot state');
+    }
+    for (const q of specific.questions) {
+      if (!q || typeof q.questionId !== 'string' || !Number.isInteger(q.replies)
+        || !['open', 'answered', 'unresolved'].includes(q.status)) {
+        throw new Error('restore: malformed persistent question state');
+      }
+    }
     this.sessionId = specific.sessionId;
     this.sessionOpen = specific.sessionOpen;
     this.questions = new Map(specific.questions.map((q) => [q.questionId, q]));
@@ -566,7 +586,7 @@ export class OneShotTransport extends TransportBase {
   raiseAttention({ questionId } = {}) {
     checkKeys({ questionId }, ATTENTION_OP_KEYS, 'attention');
     checkId(questionId, 'questionId');
-    return this.holdOrRun(() => {
+    return this.holdOrRun('attention', () => {
       // One-shot providers cannot receive a same-session reply; the question
       // becomes unresolved evidence instead of a fabricated continuation.
       this.unresolvedAttention = true;
@@ -575,6 +595,7 @@ export class OneShotTransport extends TransportBase {
         assignmentId: this.assignmentId, questionId,
         replySupported: false, wake: 'attention',
       });
+      return { accepted: true, questionId, replySupported: false };
     });
   }
 
@@ -598,6 +619,9 @@ export class OneShotTransport extends TransportBase {
   }
 
   restoreSpecific(specific) {
+    if (!Array.isArray(specific.questions) || typeof specific.unresolvedAttention !== 'boolean') {
+      throw new Error('restore: malformed one-shot snapshot state');
+    }
     this.questions = specific.questions;
     this.unresolvedAttention = specific.unresolvedAttention;
   }
@@ -660,7 +684,7 @@ export class CloudTransport extends TransportBase {
     checkKeys({ callbackId, headSha }, CALLBACK_OP_KEYS, 'callback');
     checkId(callbackId, 'callbackId', 100);
     if (headSha !== undefined) checkSha40(headSha, 'callback.headSha');
-    return this.holdOrRun(() => {
+    return this.holdOrRun('callback', () => {
       if (this.callbacks.seen.includes(callbackId)) {
         // Duplicate delivery callback: suppressed idempotently, counted,
         // and never applied twice.
@@ -668,7 +692,7 @@ export class CloudTransport extends TransportBase {
         this.journal.record('callback_duplicate', {
           assignmentId: this.assignmentId, callbackId,
         });
-        return;
+        return { accepted: false, callbackId, reason: 'duplicate' };
       }
       this.callbacks.seen.push(callbackId);
       this.callbacks.accepted += 1;
@@ -678,6 +702,7 @@ export class CloudTransport extends TransportBase {
         this.headLedger.push(headSha);
       }
       this.journal.record('callback', { assignmentId: this.assignmentId, callbackId });
+      return { accepted: true, callbackId };
     });
   }
 
@@ -686,7 +711,7 @@ export class CloudTransport extends TransportBase {
     if (!IDENTITY_FIELDS.includes(field)) {
       throw new Error(`mutate: field must be one of ${IDENTITY_FIELDS.join('|')}`);
     }
-    return this.holdOrRun(() => {
+    return this.holdOrRun('mutate', () => {
       if (field === 'branch') {
         this.reported.branch = `${this.expectedBranch}-drift`;
       } else if (field === 'headSha') {
@@ -697,6 +722,7 @@ export class CloudTransport extends TransportBase {
           : deriveId('req', [this.requestId, 'drift']);
       }
       this.journal.record('identity_mutated', { assignmentId: this.assignmentId, field });
+      return { accepted: true, field };
     });
   }
 
@@ -752,6 +778,22 @@ export class CloudTransport extends TransportBase {
   }
 
   restoreSpecific(specific) {
+    // Forged or cross-kind snapshots fail closed on identity validation.
+    checkBranch(specific.expectedBranch, 'restore: expectedBranch');
+    checkSha40(specific.baseSha, 'restore: baseSha');
+    if (
+      !Array.isArray(specific.headLedger)
+      || !Array.isArray(specific.discrepancies)
+      || !Array.isArray(specific.callbacks?.seen)
+      || !Number.isInteger(specific.callbacks?.accepted)
+      || !Number.isInteger(specific.callbacks?.suppressed)
+      || !Number.isInteger(specific.reconcileRuns)
+      || typeof specific.pushed !== 'boolean'
+      || typeof specific.reported !== 'object'
+    ) {
+      throw new Error('restore: malformed cloud snapshot state');
+    }
+    for (const head of specific.headLedger) checkSha40(head, 'restore: headLedger');
     this.requestId = specific.requestId;
     this.agentRunId = specific.agentRunId;
     this.reported = specific.reported;
