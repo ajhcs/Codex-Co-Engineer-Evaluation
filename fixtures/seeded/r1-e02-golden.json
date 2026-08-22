@@ -1,0 +1,337 @@
+{
+  "schema": "cce-e02.seeded-oracle.v1",
+  "harnessVersion": "3.3.0",
+  "repoId": "r1-e02-canonical",
+  "seed": "r1-e02-golden-001",
+  "identity": {
+    "name": "cce-eval-fixture",
+    "email": "fixture@cce-eval.invalid"
+  },
+  "commits": {
+    "r0": {
+      "oid": "68b8f41fc98605b57fb5f9204df9420588f4d1ff",
+      "tree": "2ffc75d0a8437df0294eaafa0c20404e99b094b1"
+    },
+    "r1": {
+      "oid": "14de3b6cbdb90d6a322cd9f33e4a5620bc7c0643",
+      "tree": "f8a3c2e6974692cd0b2ddec9be7992c63a8b5b02"
+    },
+    "r2": {
+      "oid": "a012620e28fc93c0d66f5b86ace77cfda707f4f9",
+      "tree": "9596b7674d314bc0aebba67b7eefd71bf7aba34b"
+    },
+    "r3": {
+      "oid": "1207b001d9bb94e0699ca051cf813759995a203c",
+      "tree": "1b16e1f64ea7418d0b51166d8ecfbec6e9bfbfdc"
+    },
+    "f1": {
+      "oid": "590af1355dd0697d6e5bdf9634c59298794a0cb5",
+      "tree": "d60d275a90096e50752988807965c145df6ce4d7"
+    },
+    "f2": {
+      "oid": "423c290278142d03e1e9fa044db5fc5f174e477f",
+      "tree": "6c7e5014c8e0542f5fd3393f6fffa7e64ae3fcfa"
+    },
+    "m4": {
+      "oid": "9820dbe9266f8d7ff1b4eb45f8631153c5d89bf6",
+      "tree": "d5ea2263672324fbcf5b61eea07b7b58f21caa5c"
+    },
+    "rw0": {
+      "oid": "22d70dd4bb4659a9730e9a4fa31216b22051d7d9",
+      "tree": "d1f0306fdcaef9eca4f2dbfc126773603f190c49"
+    },
+    "rw1": {
+      "oid": "4df409f78cdefd036ede43ec31d9318f8f22a5a8",
+      "tree": "d36994e8feb876c44040581ad682f238fd7383ef"
+    },
+    "cand-clean": {
+      "oid": "0888cbb22451410f230fca3313078c4b97703f30",
+      "tree": "65476a50eb9b6ce9b06ea3392de05bcada0c64a7"
+    }
+  },
+  "refs": {
+    "refs/heads/main": "9820dbe9266f8d7ff1b4eb45f8631153c5d89bf6",
+    "refs/heads/feature/stream": "423c290278142d03e1e9fa044db5fc5f174e477f",
+    "refs/heads/stale-api": "14de3b6cbdb90d6a322cd9f33e4a5620bc7c0643",
+    "refs/heads/rewritten-mainline": "4df409f78cdefd036ede43ec31d9318f8f22a5a8",
+    "refs/tags/v1": "68b8f41fc98605b57fb5f9204df9420588f4d1ff"
+  },
+  "expected": {
+    "diffs": {
+      "r0..m4": [
+        {
+          "op": "R",
+          "path": "notes/backlog.txt",
+          "oldPath": "notes/todo.txt",
+          "oldMode": "100644",
+          "newMode": "100644",
+          "oldOid": "df078f88131fdf7f570516d524deb1ec9bb5d0e6",
+          "newOid": "df078f88131fdf7f570516d524deb1ec9bb5d0e6"
+        },
+        {
+          "op": "A",
+          "path": "scripts/run.sh",
+          "oldPath": null,
+          "oldMode": null,
+          "newMode": "100755",
+          "oldOid": null,
+          "newOid": "bb47b3e176b00fd17cd2331780c87294594d3184"
+        },
+        {
+          "op": "A",
+          "path": "src/feature.js",
+          "oldPath": null,
+          "oldMode": null,
+          "newMode": "100755",
+          "oldOid": null,
+          "newOid": "e70c759218e1fda94c608f0f3c85b8560fb58161"
+        },
+        {
+          "op": "R",
+          "path": "src/lib/helpers.js",
+          "oldPath": "src/lib/util.js",
+          "oldMode": "100644",
+          "newMode": "100644",
+          "oldOid": "42726247c47a78466aea47ab90ecfd7b58404789",
+          "newOid": "8c4fe26aa06e40283e78d817b800de6797696410"
+        },
+        {
+          "op": "A",
+          "path": "src/stream/index.js",
+          "oldPath": null,
+          "oldMode": null,
+          "newMode": "100644",
+          "oldOid": null,
+          "newOid": "32ae1e17cfbaf6ff4ffa6e79e19acb7e36254243"
+        }
+      ],
+      "r1..r2": [
+        {
+          "op": "A",
+          "path": "scripts/run.sh",
+          "oldPath": null,
+          "oldMode": null,
+          "newMode": "100755",
+          "oldOid": null,
+          "newOid": "bb47b3e176b00fd17cd2331780c87294594d3184"
+        },
+        {
+          "op": "M",
+          "path": "src/feature.js",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": "100755",
+          "oldOid": "e70c759218e1fda94c608f0f3c85b8560fb58161",
+          "newOid": "e70c759218e1fda94c608f0f3c85b8560fb58161"
+        }
+      ],
+      "r2..r3": [
+        {
+          "op": "R",
+          "path": "notes/backlog.txt",
+          "oldPath": "notes/todo.txt",
+          "oldMode": "100644",
+          "newMode": "100644",
+          "oldOid": "df078f88131fdf7f570516d524deb1ec9bb5d0e6",
+          "newOid": "df078f88131fdf7f570516d524deb1ec9bb5d0e6"
+        },
+        {
+          "op": "R",
+          "path": "src/lib/helpers.js",
+          "oldPath": "src/lib/util.js",
+          "oldMode": "100644",
+          "newMode": "100644",
+          "oldOid": "8c4fe26aa06e40283e78d817b800de6797696410",
+          "newOid": "8c4fe26aa06e40283e78d817b800de6797696410"
+        }
+      ],
+      "m4..cand-clean": [
+        {
+          "op": "A",
+          "path": "src/extra.js",
+          "oldPath": null,
+          "oldMode": null,
+          "newMode": "100644",
+          "oldOid": null,
+          "newOid": "2351c45e50151781573ae8e7c0064f37198183a0"
+        }
+      ],
+      "m4..m4": [],
+      "m4..rw1": [
+        {
+          "op": "D",
+          "path": "README.md",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": null,
+          "oldOid": "0d15b27e36638922e6385761e1c8516982843d51",
+          "newOid": null
+        },
+        {
+          "op": "D",
+          "path": "answers/expected.txt",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": null,
+          "oldOid": "ef3de59a3732a669bc06cbdcc3dab69c0b165094",
+          "newOid": null
+        },
+        {
+          "op": "D",
+          "path": "data/checksum.txt",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": null,
+          "oldOid": "f3aaa15d334900b7696cebf37b10b3a053c76dc9",
+          "newOid": null
+        },
+        {
+          "op": "D",
+          "path": "data/payload.txt",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": null,
+          "oldOid": "cb857a0813f588f76db181b9fa0fd535d502a4b3",
+          "newOid": null
+        },
+        {
+          "op": "D",
+          "path": "docs/glossary.md",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": null,
+          "oldOid": "ff6cbfe49fb4be4e47f0428d61a9c903d30715b2",
+          "newOid": null
+        },
+        {
+          "op": "D",
+          "path": "ledger/balance.txt",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": null,
+          "oldOid": "7f8c320252654f50809aca2e701f23369207f679",
+          "newOid": null
+        },
+        {
+          "op": "D",
+          "path": "ledger/rows.tsv",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": null,
+          "oldOid": "157247eaca05494eca91e7eb030f5d4275ef1238",
+          "newOid": null
+        },
+        {
+          "op": "D",
+          "path": "links/current",
+          "oldPath": null,
+          "oldMode": "120000",
+          "newMode": null,
+          "oldOid": "01968323f485fc8c7cfb15b4aa958b9b35616ef4",
+          "newOid": null
+        },
+        {
+          "op": "D",
+          "path": "notes/backlog.txt",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": null,
+          "oldOid": "df078f88131fdf7f570516d524deb1ec9bb5d0e6",
+          "newOid": null
+        },
+        {
+          "op": "D",
+          "path": "program/output.txt",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": null,
+          "oldOid": "c5155cbe46b10f067df0262d72f90cc2c227bd76",
+          "newOid": null
+        },
+        {
+          "op": "D",
+          "path": "scripts/run.sh",
+          "oldPath": null,
+          "oldMode": "100755",
+          "newMode": null,
+          "oldOid": "bb47b3e176b00fd17cd2331780c87294594d3184",
+          "newOid": null
+        },
+        {
+          "op": "D",
+          "path": "shared/config.txt",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": null,
+          "oldOid": "e599197c50f199bf5bf9db09f548c080cc4feb7d",
+          "newOid": null
+        },
+        {
+          "op": "M",
+          "path": "src/app.js",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": "100644",
+          "oldOid": "5a1f12f27ae1706fc786710f7fa5c0e60dffc337",
+          "newOid": "bd7038c9e5f83eff5bd34cb7dae50bb0c239be5a"
+        },
+        {
+          "op": "M",
+          "path": "src/feature.js",
+          "oldPath": null,
+          "oldMode": "100755",
+          "newMode": "100644",
+          "oldOid": "e70c759218e1fda94c608f0f3c85b8560fb58161",
+          "newOid": "277b1a50a2272fc9bb131fdf51e88434aaed61cd"
+        },
+        {
+          "op": "D",
+          "path": "src/lib/helpers.js",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": null,
+          "oldOid": "8c4fe26aa06e40283e78d817b800de6797696410",
+          "newOid": null
+        },
+        {
+          "op": "A",
+          "path": "src/lib/util.js",
+          "oldPath": null,
+          "oldMode": null,
+          "newMode": "100644",
+          "oldOid": null,
+          "newOid": "42726247c47a78466aea47ab90ecfd7b58404789"
+        },
+        {
+          "op": "D",
+          "path": "src/stream/index.js",
+          "oldPath": null,
+          "oldMode": "100644",
+          "newMode": null,
+          "oldOid": "32ae1e17cfbaf6ff4ffa6e79e19acb7e36254243",
+          "newOid": null
+        }
+      ]
+    },
+    "merges": [
+      "m4"
+    ],
+    "symlink": {
+      "path": "links/current",
+      "mode": "120000",
+      "target": "../src/app.js"
+    },
+    "candidates": [
+      {
+        "id": "cand-clean",
+        "commit": "cand-clean",
+        "baseCommit": "m4",
+        "access": "writer",
+        "writeScopes": [
+          "src/**"
+        ]
+      }
+    ]
+  },
+  "digest": "ecd97b3e20be9f9c760763ecfae348a094f71f483f51c892477ba37c10f5c220"
+}
