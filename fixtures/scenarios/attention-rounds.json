@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "attention-rounds",
+  "createdAt": "2026-08-22T00:00:00.000Z",
+  "fleetVersion": "3.3.0",
+  "description": "One reply round per lane; extra questions unresolved; restart keeps state.",
+  "assignments": [
+    {
+      "assignmentId": "grok-like",
+      "transport": "persistent",
+      "deadlineMs": 80000
+    },
+    {
+      "assignmentId": "dsh-like",
+      "transport": "one-shot",
+      "deadlineMs": 80000
+    }
+  ],
+  "steps": [
+    {
+      "at": 10,
+      "op": "dispatch",
+      "assignmentId": "grok-like"
+    },
+    {
+      "at": 15,
+      "op": "dispatch",
+      "assignmentId": "dsh-like"
+    },
+    {
+      "at": 20,
+      "op": "attention",
+      "assignmentId": "grok-like",
+      "questionId": "q1"
+    },
+    {
+      "at": 25,
+      "op": "attention",
+      "assignmentId": "dsh-like",
+      "questionId": "q9"
+    },
+    {
+      "at": 30,
+      "op": "reply",
+      "assignmentId": "dsh-like",
+      "questionId": "q9",
+      "responseBytes": 16
+    },
+    {
+      "at": 35,
+      "op": "reply",
+      "assignmentId": "grok-like",
+      "questionId": "q1",
+      "responseBytes": 24
+    },
+    {
+      "at": 40,
+      "op": "restart"
+    },
+    {
+      "at": 45,
+      "op": "attention",
+      "assignmentId": "grok-like",
+      "questionId": "q2"
+    },
+    {
+      "at": 50,
+      "op": "reply",
+      "assignmentId": "grok-like",
+      "questionId": "q2",
+      "responseBytes": 24
+    },
+    {
+      "at": 60,
+      "op": "terminal",
+      "assignmentId": "grok-like",
+      "outcome": "success"
+    },
+    {
+      "at": 65,
+      "op": "terminal",
+      "assignmentId": "dsh-like",
+      "outcome": "success"
+    }
+  ]
+}

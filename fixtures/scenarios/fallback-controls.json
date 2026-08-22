@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "fallback-controls",
+  "createdAt": "2026-08-22T00:00:00.000Z",
+  "fleetVersion": "3.3.0",
+  "description": "Fallback policy: applied only pre-dispatch; refused once a prompt may exist.",
+  "assignments": [
+    {
+      "assignmentId": "dispatched",
+      "transport": "persistent",
+      "deadlineMs": 40000
+    },
+    {
+      "assignmentId": "undispatched",
+      "transport": "one-shot",
+      "deadlineMs": 40000
+    }
+  ],
+  "steps": [
+    {
+      "at": 10,
+      "op": "dispatch",
+      "assignmentId": "dispatched"
+    },
+    {
+      "at": 20,
+      "op": "fallback",
+      "assignmentId": "dispatched",
+      "toTransport": "one-shot"
+    },
+    {
+      "at": 30,
+      "op": "fallback",
+      "assignmentId": "undispatched",
+      "toTransport": "cloud",
+      "cloud": {
+        "branch": "codex/run-e03/switched",
+        "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "pushed": true
+      }
+    },
+    {
+      "at": 40,
+      "op": "dispatch",
+      "assignmentId": "undispatched"
+    },
+    {
+      "at": 50,
+      "op": "terminal",
+      "assignmentId": "undispatched",
+      "outcome": "success"
+    }
+  ]
+}

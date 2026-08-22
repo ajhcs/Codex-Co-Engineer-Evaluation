@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "persistent-normal",
+  "createdAt": "2026-08-22T00:00:00.000Z",
+  "fleetVersion": "3.3.0",
+  "description": "Persistent happy path: progress suppressed, one reply round, clean terminal.",
+  "assignments": [
+    {
+      "assignmentId": "lane-a",
+      "transport": "persistent",
+      "deadlineMs": 50000
+    }
+  ],
+  "steps": [
+    {
+      "at": 10,
+      "op": "dispatch",
+      "assignmentId": "lane-a"
+    },
+    {
+      "at": 20,
+      "op": "progress",
+      "assignmentId": "lane-a",
+      "bytes": 256
+    },
+    {
+      "at": 30,
+      "op": "progress",
+      "assignmentId": "lane-a",
+      "bytes": 512
+    },
+    {
+      "at": 40,
+      "op": "attention",
+      "assignmentId": "lane-a",
+      "questionId": "q1"
+    },
+    {
+      "at": 50,
+      "op": "reply",
+      "assignmentId": "lane-a",
+      "questionId": "q1",
+      "responseBytes": 64
+    },
+    {
+      "at": 60,
+      "op": "terminal",
+      "assignmentId": "lane-a",
+      "outcome": "success"
+    }
+  ]
+}

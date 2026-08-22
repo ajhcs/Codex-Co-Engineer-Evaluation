@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "cloud-callbacks",
+  "createdAt": "2026-08-22T00:00:00.000Z",
+  "fleetVersion": "3.3.0",
+  "description": "Cloud happy path: pushed base, duplicate callbacks suppressed, reconcile clean.",
+  "assignments": [
+    {
+      "assignmentId": "cloud-lane",
+      "transport": "cloud",
+      "deadlineMs": 60000,
+      "cloud": {
+        "branch": "codex/run-e03/cloud-lane",
+        "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "pushed": true
+      }
+    }
+  ],
+  "steps": [
+    {
+      "at": 10,
+      "op": "dispatch",
+      "assignmentId": "cloud-lane"
+    },
+    {
+      "at": 20,
+      "op": "callback",
+      "assignmentId": "cloud-lane",
+      "callbackId": "cb-1",
+      "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "at": 30,
+      "op": "callback",
+      "assignmentId": "cloud-lane",
+      "callbackId": "cb-1",
+      "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "at": 40,
+      "op": "progress",
+      "assignmentId": "cloud-lane",
+      "bytes": 128
+    },
+    {
+      "at": 50,
+      "op": "reconcile",
+      "assignmentId": "cloud-lane"
+    },
+    {
+      "at": 60,
+      "op": "terminal",
+      "assignmentId": "cloud-lane",
+      "outcome": "success"
+    }
+  ]
+}

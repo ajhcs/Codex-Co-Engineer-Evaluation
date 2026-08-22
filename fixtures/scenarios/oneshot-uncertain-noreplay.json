@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "oneshot-uncertain-noreplay",
+  "createdAt": "2026-08-22T00:00:00.000Z",
+  "fleetVersion": "3.3.0",
+  "description": "Uncertain one-shot dispatch: replay refused, cancel unconfirmed, late terminal kept.",
+  "assignments": [
+    {
+      "assignmentId": "ox",
+      "transport": "one-shot",
+      "deadlineMs": 50000
+    }
+  ],
+  "steps": [
+    {
+      "at": 10,
+      "op": "dispatch",
+      "assignmentId": "ox",
+      "severAfterIntent": true
+    },
+    {
+      "at": 20,
+      "op": "dispatch",
+      "assignmentId": "ox"
+    },
+    {
+      "at": 30,
+      "op": "cancel",
+      "assignmentId": "ox"
+    },
+    {
+      "at": 40,
+      "op": "reconnect",
+      "target": "ox"
+    },
+    {
+      "at": 50,
+      "op": "terminal",
+      "assignmentId": "ox",
+      "outcome": "success"
+    }
+  ]
+}

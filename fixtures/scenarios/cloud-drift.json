@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "cloud-drift",
+  "createdAt": "2026-08-22T00:00:00.000Z",
+  "fleetVersion": "3.3.0",
+  "description": "Cloud branch/head drift detected by reconciliation as blocking discrepancy.",
+  "assignments": [
+    {
+      "assignmentId": "cloud-lane",
+      "transport": "cloud",
+      "deadlineMs": 60000,
+      "cloud": {
+        "branch": "codex/run-e03/drift",
+        "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "pushed": true
+      }
+    }
+  ],
+  "steps": [
+    {
+      "at": 10,
+      "op": "dispatch",
+      "assignmentId": "cloud-lane"
+    },
+    {
+      "at": 20,
+      "op": "mutate",
+      "assignmentId": "cloud-lane",
+      "field": "branch"
+    },
+    {
+      "at": 30,
+      "op": "mutate",
+      "assignmentId": "cloud-lane",
+      "field": "headSha"
+    },
+    {
+      "at": 40,
+      "op": "reconcile",
+      "assignmentId": "cloud-lane"
+    },
+    {
+      "at": 50,
+      "op": "terminal",
+      "assignmentId": "cloud-lane",
+      "outcome": "success"
+    }
+  ]
+}

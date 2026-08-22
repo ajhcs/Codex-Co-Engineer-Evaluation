@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cmdValidate, cmdCanonicalize, cmdKeygen, cmdSign, cmdVerify, cmdRun } from '../src/cli/commands.mjs';
+import { cmdValidate, cmdCanonicalize, cmdKeygen, cmdSign, cmdVerify, cmdRun, cmdFleetRun } from '../src/cli/commands.mjs';
 
 const args = process.argv.slice(2);
 const help = `
@@ -12,6 +12,7 @@ Usage:
   cce-eval sign <manifest.json> --private <priv.pem> [--out <envelope.json>]
   cce-eval verify <envelope.json> --public <pub.pem>
   cce-eval run <envelope.json> --tarball <product.tgz> --fixtures <dir> [--public <pub.pem>] [--work-root <dir>]
+  cce-eval fleet-run <scenario.json> [--out <receipt.json>]
 
 Trust boundary:
   - Harness installs the packed tarball offline and executes its contained public bin with node.
@@ -20,6 +21,10 @@ Trust boundary:
   - No secrets committed; owner supplies Ed25519 PEM keys.
 
 Outputs are bounded & redact-safe. Use --help for details.
+
+fleet-run executes a mock provider fleet scenario on a virtual clock with
+deterministic disconnect controls. Receipts are content-free, bounded, and
+byte-identical across runs for identical scenario bytes.
 `.trim();
 
 function parseFlags(argv) {
@@ -84,6 +89,11 @@ async function main() {
           opts.trustedKeys = { [keyId]: pubPem };
         }
         await cmdRun(pos[0], opts);
+        break;
+      }
+      case 'fleet-run': {
+        if (!pos[0]) throw new Error('scenario path required');
+        await cmdFleetRun(pos[0], { out: flags.out });
         break;
       }
       default: console.error(`unknown command: ${cmd}\n${help}`); process.exitCode=1;

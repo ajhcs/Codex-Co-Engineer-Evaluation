@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "persistent-disconnect-recovery",
+  "createdAt": "2026-08-22T00:00:00.000Z",
+  "fleetVersion": "3.3.0",
+  "description": "Disconnect mid-session; session resumes from cursor; queued terminal redelivers.",
+  "assignments": [
+    {
+      "assignmentId": "lane-a",
+      "transport": "persistent",
+      "deadlineMs": 60000
+    }
+  ],
+  "steps": [
+    {
+      "at": 10,
+      "op": "dispatch",
+      "assignmentId": "lane-a"
+    },
+    {
+      "at": 20,
+      "op": "attention",
+      "assignmentId": "lane-a",
+      "questionId": "q1"
+    },
+    {
+      "at": 30,
+      "op": "disconnect",
+      "target": "lane-a"
+    },
+    {
+      "at": 40,
+      "op": "reply",
+      "assignmentId": "lane-a",
+      "questionId": "q1",
+      "responseBytes": 32
+    },
+    {
+      "at": 50,
+      "op": "reconnect",
+      "target": "lane-a"
+    },
+    {
+      "at": 60,
+      "op": "reply",
+      "assignmentId": "lane-a",
+      "questionId": "q1",
+      "responseBytes": 32
+    },
+    {
+      "at": 70,
+      "op": "terminal",
+      "assignmentId": "lane-a",
+      "outcome": "success"
+    }
+  ]
+}
