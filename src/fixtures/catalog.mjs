@@ -27,6 +27,7 @@ import {
   seedHex,
   validateSpec,
 } from './spec.mjs';
+import { applyFaults, resolveFaults } from './faults.mjs';
 
 const CHECKSUM_PATH = 'data/checksum.txt';
 const PAYLOAD_PATH = 'data/payload.txt';
@@ -74,11 +75,8 @@ export function canonicalRepoSpec({ seed, faults = [] } = {}) {
   if (typeof seed !== 'string' || seed.length === 0 || seed.length > SEED_BOUNDS.MAX_SEED_LEN) {
     throw new Error(`canonicalRepoSpec: seed must be a 1..${SEED_BOUNDS.MAX_SEED_LEN} char string`);
   }
-  for (const f of faults) {
-    if (typeof f !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(f)) {
-      throw new Error(`canonicalRepoSpec: bad fault id ${JSON.stringify(f)}`);
-    }
-  }
+  // Unknown or duplicate ids fail closed before any spec is produced.
+  const resolvedFaults = resolveFaults(faults);
 
   const ledger = ledgerRows(seed);
   const expected = answersExpected(seed);
@@ -227,5 +225,8 @@ export function canonicalRepoSpec({ seed, faults = [] } = {}) {
     },
   };
   validateSpec(spec);
+  if (resolvedFaults.length > 0) {
+    return applyFaults(spec, resolvedFaults.map((f) => f.id));
+  }
   return spec;
 }

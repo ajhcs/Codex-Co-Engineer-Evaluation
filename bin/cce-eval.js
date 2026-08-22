@@ -12,7 +12,7 @@ Usage:
   cce-eval sign <manifest.json> --private <priv.pem> [--out <envelope.json>]
   cce-eval verify <envelope.json> --public <pub.pem>
   cce-eval run <envelope.json> --tarball <product.tgz> --fixtures <dir> [--public <pub.pem>] [--work-root <dir>]
-  cce-eval seed-build <dest-dir> --seed <seed> [--json <oracle-out.json>]
+  cce-eval seed-build <dest-dir> --seed <seed> [--fault <id>] [--fault <id2>] [--json <oracle-out.json>]
 
 Trust boundary:
   - Harness installs the packed tarball offline and executes its contained public bin with node.
@@ -90,7 +90,8 @@ async function main() {
       case 'seed-build': {
         if (!pos[0]) throw new Error('destination directory required');
         if (!flags.seed) throw new Error('--seed <seed> required');
-        await cmdSeedBuild(pos[0], { seed: String(flags.seed), jsonOut: flags.json || null });
+        const faults = [].concat(flags.fault || flags.faults || []);
+        await cmdSeedBuild(pos[0], { seed: String(flags.seed), faults, jsonOut: flags.json || null });
         break;
       }
       default: console.error(`unknown command: ${cmd}\n${help}`); process.exitCode=1;
