@@ -104,6 +104,55 @@ node -e "import('./src/harness/provenance.mjs').then(async m=>{ const f=await m.
 
 The harness never does `import('product/src/...')` — violation is caught by `assertNoInternalImport` and by a test that greps `src/` for `from.*product` / `/src/` imports.
 
+## Mock Provider Fleet (E03)
+
+`src/fleet/` models provider transport behavior deterministically as an
+independent oracle, without importing product code. Three transport families
+cover the R1 provider surface:
+
+| Transport | Analogue | Same-session reply | Uncertain dispatch | Identity model |
+|---|---|---|---|---|
+| `persistent` | Grok / Cursor Local | exactly one reply round per lane, session survives reconnect | preserved, never replayed | session id from dispatch |
+| `one-shot` | DSH Muse / Ox Alpha | unsupported (`reply_unsupported`); questions become unresolved evidence | preserved, never replayed | single dispatch ledger |
+| `cloud` | Cursor Cloud | unsupported; questions become unresolved evidence | preserved, never replayed | request id, agent run id, branch, base/head SHA |
+
+Shared contract enforced by every transport:
+
+- **Intent before send.** `dispatch_intent` is journaled before the send may
+  happen. A disconnect after intent yields an *uncertain* dispatch outcome;
+  any further dispatch for that assignment is rejected (`replay_rejected`).
+  Failures that occur strictly before a send (link down, cloud base SHA not
+  visible) leave the lane safely retryable.
+- **No post-dispatch fallback.** Once `hasPossibleDispatch()` is true, callers
+  must refuse provider fallback; transports keep the evidence needed to prove
+  the refusal.
+- **Same-session attention.** Persistent lanes answer at most one execution
+  reply round; a second new question becomes `unresolved_attention`. One-shot
+  and cloud lanes never accept replies; their questions remain unresolved
+  evidence instead of fabricated continuations.
+- **Cancellation evidence.** Cancellation before dispatch confirms trivially.
+  After dispatch, confirmation may be lost or impossible (uncertain dispatch,
+  link down, injected loss): the lane records `cancel_unconfirmed` and keeps
+  the evidence rather than pretending the child ended.
+- **Late terminals and duplicates.** Terminal events that arrive after the
+  lane settled are recorded as late evidence and never overwrite the verified
+  outcome. Cloud delivery callbacks de-duplicate by callback id (first wins,
+  duplicates counted).
+- **Cloud identity reconciliation.** The cloud transport requires a pushed
+  base SHA at preflight (`base_sha_not_visible` otherwise) and reconciles
+  request id / agent run id / branch / head SHA against its expectation;
+  drift surfaces as named discrepancies (`reconcile_failed`) instead of being
+  silently accepted.
+- **Content-free bounded evidence.** The journal accepts only lifecycle
+  fields: identifiers, counters, states, byte counts. Content-bearing field
+  names (`prompt`, `response`, …), oversized strings, and secret-shaped
+  strings are rejected or redacted at the record boundary. Journals are
+  bounded (4096 events) and fail closed at the bound.
+
+All identifiers are derived from canonical SHA-256 over bounded inputs — no
+randomness — so identical operation sequences produce byte-identical journals
+and digests on every run.
+
 ## CI
 
 `.github/workflows/eval.yml` runs an authoritative unpiped `npm test`, builds the deterministic mock product on Node 20, verifies its declared SHA plus fixture Git/content provenance, and executes a signed CLI campaign with ephemeral keys (using `NPM_CONFIG_CACHE=/tmp/codex-r1-e01-repair-npm-cache`). No repository secrets are required.
