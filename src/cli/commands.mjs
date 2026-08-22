@@ -101,11 +101,12 @@ export async function cmdVerify(envelopePath, publicPemPath) {
 }
 
 export async function cmdSeedBuild(destDir, opts = {}) {
+  const faults = (opts.faults || []).flatMap((f) => String(f).split(',')).map((f) => f.trim()).filter(Boolean);
   const { canonicalRepoSpec } = await import('../fixtures/catalog.mjs');
   const { buildSeededRepo } = await import('../fixtures/builder.mjs');
   const { buildOracleRecord, assertRecordBounded } = await import('../fixtures/oracle.mjs');
   const { canonicalJson } = await import('../fixtures/spec.mjs');
-  const spec = canonicalRepoSpec({ seed: opts.seed, faults: opts.faults });
+  const spec = canonicalRepoSpec({ seed: opts.seed, faults });
   const build = await buildSeededRepo(spec, { destDir });
   const record = buildOracleRecord(spec, build);
   const bytes = assertRecordBounded(record);

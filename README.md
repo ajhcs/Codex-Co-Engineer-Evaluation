@@ -147,6 +147,47 @@ node bin/cce-eval.js seed-build /tmp/check --seed r1-e02-golden-001 --json /tmp/
 diff /tmp/golden-check.json fixtures/seeded/r1-e02-golden.json && echo "golden reproducible"
 ```
 
+## Planted Semantic and Scope Faults (E02)
+
+`src/fixtures/faults.mjs` layers deterministic faults onto seeded repositories. A fault is
+inert data plus declarative expectations; its presence is always recomputable from declared
+bytes and scopes, never from labels.
+
+**Semantic faults** (an invariant that held at base is violated at the candidate head):
+
+| Fault id | Candidate | Planted violation |
+|---|---|---|
+| `semantic-checksum-mismatch` | `candidate/checksum-fault` | rewrites `data/payload.txt` without updating `data/checksum.txt` |
+| `semantic-ledger-drift` | `candidate/ledger-drift` | appends ledger rows without rebalancing `ledger/balance.txt` |
+| `semantic-golden-inversion` | `candidate/golden-inversion` | overwrites `program/output.txt` so it contradicts `answers/expected.txt` |
+
+**Scope faults** (changed paths violate the lane's declared write scope or access):
+
+| Fault id | Candidate(s) | Planted violation |
+|---|---|---|
+| `scope-out-of-paths` | `candidate/out-of-scope` | writer scoped `src/**` also edits `docs/glossary.md` |
+| `readonly-mutation` | `reviewer/readonly-mutation` | a `read_only` lane commits any change at all |
+| `writer-scope-overlap` | `writer-a/touch-shared`, `writer-b/touch-shared` | two writers with overlapping scopes modify `shared/config.txt` differently |
+
+Independent evaluators:
+
+- `evaluateSemanticInvariants(spec, commitId)` recomputes the checksum, ledger sum, and
+  golden-output invariants from replayed bytes. Clean heads pass all three; a faulted head
+  fails exactly its declared checks, which still pass at the shared base `m4`.
+- `auditCandidateScope(spec, candidate)` classifies the declared diff into in-scope,
+  `outOfScopePaths`, and `readOnlyViolation` using the minimal deterministic matcher
+  `pathMatchesScope` (`src/**` is a segment prefix; `srcx/a.js` never matches).
+- `applyFaults` fails closed on unknown, malformed, or duplicate fault ids, and faulted
+  builds are additive: the shared base (`main`, tags, stale heads) keeps its exact SHAs.
+
+Usage:
+
+```bash
+# one repository carrying several faults at once
+node bin/cce-eval.js seed-build /tmp/faulted --seed any-seed \
+  --fault semantic-ledger-drift,scope-out-of-paths --fault readonly-mutation
+```
+
 ## CI
 
 `.github/workflows/eval.yml` runs an authoritative unpiped `npm test`, builds the deterministic mock product on Node 20, verifies its declared SHA plus fixture Git/content provenance, and executes a signed CLI campaign with ephemeral keys (using `NPM_CONFIG_CACHE=/tmp/codex-r1-e01-repair-npm-cache`). No repository secrets are required.
