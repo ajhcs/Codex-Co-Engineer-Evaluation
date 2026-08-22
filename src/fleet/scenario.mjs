@@ -161,6 +161,9 @@ export function validateScenario(obj) {
         if (!allowed.includes(k)) add(`${p}.${k}`, s.op && OP_KEYS[s.op] ? 'unknown field' : `unknown field or op`);
       }
       if (!Number.isInteger(s.at) || s.at < 0) add(`${p}.at`, 'must be a non-negative integer (virtual ms)');
+      else if (isPlainObject(obj.limits) && Number.isInteger(obj.limits.horizonMs) && s.at > obj.limits.horizonMs) {
+        add(`${p}.at`, `must not exceed limits.horizonMs`);
+      }
       if (!OPS.includes(s.op)) { add(`${p}.op`, `must be one of ${OPS.join('|')}`); continue; }
       if (s.op === 'restart') {
         if (s.assignmentId !== undefined) add(`${p}.assignmentId`, 'restart applies to all assignments');
@@ -202,11 +205,13 @@ export function validateScenario(obj) {
       if (s.op === 'mutate' && !IDENTITY_FIELDS.includes(s.field)) {
         add(`${p}.field`, `must be one of ${IDENTITY_FIELDS.join('|')}`);
       }
-      if (s.op === 'progress' && s.bytes !== undefined) {
-        checkNonNegativeInt(s.bytes, `${p}.bytes`, MAX_BYTES_FIELD) || add(`${p}.bytes`, `must be integer 0..${MAX_BYTES_FIELD}`);
+      if (s.op === 'progress' && s.bytes !== undefined
+        && (!Number.isInteger(s.bytes) || s.bytes < 0 || s.bytes > MAX_BYTES_FIELD)) {
+        add(`${p}.bytes`, `must be integer 0..${MAX_BYTES_FIELD}`);
       }
-      if (s.op === 'reply' && s.responseBytes !== undefined) {
-        checkNonNegativeInt(s.responseBytes, `${p}.responseBytes`, MAX_BYTES_FIELD) || add(`${p}.responseBytes`, `must be integer 0..${MAX_BYTES_FIELD}`);
+      if (s.op === 'reply' && s.responseBytes !== undefined
+        && (!Number.isInteger(s.responseBytes) || s.responseBytes < 0 || s.responseBytes > MAX_BYTES_FIELD)) {
+        add(`${p}.responseBytes`, `must be integer 0..${MAX_BYTES_FIELD}`);
       }
     }
   }
@@ -373,13 +378,7 @@ export function runScenario(scenario, { journal } = {}) {
     }
   };
 
-  const sortedSteps = scenario.steps
-    .map((step, index) => ({ step, index }))
-    .sort((a, b) => (a.step.at - b.step.at) || (a.index - b.index));
-
-  for (const { step } of sortedSteps) {
-    clock.advanceTo(step.at);
-    expireDeadlines();
+  const applyCheckedStep = (step) => {
     if (CLOUD_ONLY_OPS.has(step.op)) {
       const entry = byId.get(step.assignmentId);
       if (entry.spec.transport !== 'cloud') {
@@ -387,12 +386,37 @@ export function runScenario(scenario, { journal } = {}) {
       }
     }
     applyStep(step);
+  };
+
+  const sortedSteps = scenario.steps
+    .map((step, index) => ({ step, index }))
+    .sort((a, b) => (a.step.at - b.step.at) || (a.index - b.index));
+
+  // Advance through the union of step times and exact pending deadline
+  // instants, so a deadline that fires between steps is stamped at its own
+  // virtual time rather than at the next step.
+  let cursor = 0;
+  while (cursor < sortedSteps.length) {
+    const nextStepAt = sortedSteps[cursor].step.at;
+    const pendingDeadlines = assignments
+      .filter((e) => !e.timedOut && e.spec.deadlineMs > clock.now && deadlineActive(e.transport))
+      .map((e) => e.spec.deadlineMs)
+      .sort((a, b) => a - b);
+    if (pendingDeadlines.length > 0 && pendingDeadlines[0] <= nextStepAt) {
+      clock.advanceTo(pendingDeadlines[0]);
+      expireDeadlines();
+      continue;
+    }
+    clock.advanceTo(nextStepAt);
+    expireDeadlines();
+    applyCheckedStep(sortedSteps[cursor].step);
+    cursor += 1;
   }
 
   // Give every declared deadline a chance to expire before finalizing.
   const lastStepAt = sortedSteps.length > 0 ? sortedSteps[sortedSteps.length - 1].step.at : 0;
   const maxDeadline = Math.max(...scenario.assignments.map((a) => a.deadlineMs));
-  const finalTs = Math.min(horizonMs, Math.max(lastStepAt, maxDeadline));
+  const finalTs = Math.max(clock.now, Math.min(horizonMs, Math.max(lastStepAt, maxDeadline)));
   clock.advanceTo(finalTs);
   expireDeadlines();
 

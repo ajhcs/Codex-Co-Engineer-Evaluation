@@ -38,7 +38,7 @@
     "scenario": "oneshot-silence-deadline.json",
     "scenarioId": "oneshot-silence-deadline",
     "receipt": "goldens/oneshot-silence-deadline.receipt.json",
-    "receiptSha256": "ed178e70ac13f1465572882b7ea0c1aa07cae78903a0a7af0016d9b10f217fdb",
+    "receiptSha256": "5138e4fed738cbff99ba2c3304b7cc33f1ed7e317a34718f74d014a03c22a06c",
     "receiptBytes": 1309
   },
   {
