@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cmdValidate, cmdCanonicalize, cmdKeygen, cmdSign, cmdVerify, cmdRun } from '../src/cli/commands.mjs';
+import { cmdValidate, cmdCanonicalize, cmdKeygen, cmdSign, cmdVerify, cmdRun, cmdSeedBuild } from '../src/cli/commands.mjs';
 
 const args = process.argv.slice(2);
 const help = `
@@ -12,6 +12,7 @@ Usage:
   cce-eval sign <manifest.json> --private <priv.pem> [--out <envelope.json>]
   cce-eval verify <envelope.json> --public <pub.pem>
   cce-eval run <envelope.json> --tarball <product.tgz> --fixtures <dir> [--public <pub.pem>] [--work-root <dir>]
+  cce-eval seed-build <dest-dir> --seed <seed> [--json <oracle-out.json>]
 
 Trust boundary:
   - Harness installs the packed tarball offline and executes its contained public bin with node.
@@ -84,6 +85,12 @@ async function main() {
           opts.trustedKeys = { [keyId]: pubPem };
         }
         await cmdRun(pos[0], opts);
+        break;
+      }
+      case 'seed-build': {
+        if (!pos[0]) throw new Error('destination directory required');
+        if (!flags.seed) throw new Error('--seed <seed> required');
+        await cmdSeedBuild(pos[0], { seed: String(flags.seed), jsonOut: flags.json || null });
         break;
       }
       default: console.error(`unknown command: ${cmd}\n${help}`); process.exitCode=1;

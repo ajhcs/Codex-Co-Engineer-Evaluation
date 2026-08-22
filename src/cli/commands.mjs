@@ -100,6 +100,33 @@ export async function cmdVerify(envelopePath, publicPemPath) {
   return r;
 }
 
+export async function cmdSeedBuild(destDir, opts = {}) {
+  const { canonicalRepoSpec } = await import('../fixtures/catalog.mjs');
+  const { buildSeededRepo } = await import('../fixtures/builder.mjs');
+  const { buildOracleRecord, assertRecordBounded } = await import('../fixtures/oracle.mjs');
+  const { canonicalJson } = await import('../fixtures/spec.mjs');
+  const spec = canonicalRepoSpec({ seed: opts.seed, faults: opts.faults });
+  const build = await buildSeededRepo(spec, { destDir });
+  const record = buildOracleRecord(spec, build);
+  const bytes = assertRecordBounded(record);
+  if (opts.jsonOut) {
+    await writeFile(resolve(opts.jsonOut), `${JSON.stringify(record, null, 2)}\n`);
+  }
+  // Bounded, deterministic summary; never prints repository file content.
+  const summary = {
+    command: 'seed-build',
+    repoId: spec.repoId,
+    seed: spec.seed,
+    dir: resolve(destDir),
+    refs: build.refs,
+    commitCount: Object.keys(build.commits).length,
+    oracleBytes: bytes,
+    oracleDigest: record.digest,
+  };
+  process.stdout.write(`${JSON.stringify(summary)}\n`);
+  return { spec, build, record, summary };
+}
+
 export async function cmdRun(envelopeOrManifestPath, opts) {
   const data = await readFile(resolve(envelopeOrManifestPath), 'utf8');
   const envelope = JSON.parse(data);

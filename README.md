@@ -104,6 +104,49 @@ node -e "import('./src/harness/provenance.mjs').then(async m=>{ const f=await m.
 
 The harness never does `import('product/src/...')` — violation is caught by `assertNoInternalImport` and by a test that greps `src/` for `from.*product` / `/src/` imports.
 
+## Seeded Fixture Repositories (E02)
+
+`src/fixtures/` builds **immutable seeded fixture repositories** whose base/head/diff/ref
+outcomes are known independently of Git and of the product under evaluation.
+
+- **Deterministic generation**: a spec is a pure function of its seed string. Content comes
+  from a SHA-256 counter expansion; identity and commit dates are fixed constants, never
+  wall-clock. The same seed produces byte-identical objects (same commit/tree/blob SHAs and
+  ref values) in any directory, on any host.
+- **Git plumbing only**: `buildSeededRepo` uses `hash-object` / `update-index` / `write-tree`
+  / `commit-tree` / `update-ref` through `spawn` with a hardened environment
+  (`GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL=<devnull>`, fixed identity). No shell, no
+  working-tree checkout, no network.
+- **Independent expectations**: `src/fixtures/spec.mjs` computes blob OIDs itself
+  (`sha1("blob <len>\0" + bytes)`), so declared diffs (A/M/D/T/R with modes and blob
+  identities) are derived from the spec, never by asking Git what changed.
+- **Oracle records**: `buildOracleRecord` pins refs, commit/tree identities, declared diffs
+  for key pairs, merge topology, symlink entry, and candidate lanes into a bounded,
+  digest-stamped record (`cce-e02.seeded-oracle.v1`, ≤256 KiB). The committed golden record
+  `fixtures/seeded/r1-e02-golden.json` must reproduce exactly on every host.
+- **Covered Git cases**: object add/modify/delete, executable-mode add and pure mode flip
+  (100644→100755), exact R100 renames, a declared two-parent merge (three-way virtual merge
+  in the builder; conflicting merges are rejected), a stale branch head (ancestor of main),
+  a rewritten branch sharing no history with main, a lightweight tag, a symlink entry
+  (mode 120000, staged from the stored target blob — no filesystem symlink is created), and
+  a clean in-scope candidate lane.
+- **Path safety and bounds**: unsafe paths (absolute, `..`, `.git` segments, empty segments),
+  submodules (mode 160000), octopus parents, undeclared merges, oversized content (>64 KiB
+  per file), oversized seeds, symlinked or non-empty destination directories, and unknown ops
+  are all rejected before any Git command runs.
+
+Usage:
+
+```bash
+# build a seeded repository and its oracle record
+node bin/cce-eval.js seed-build /tmp/seeded-repo --seed r1-e02-golden-001 \
+  --json /tmp/oracle.json
+
+# regenerate the committed golden record (must stay byte-identical)
+node bin/cce-eval.js seed-build /tmp/check --seed r1-e02-golden-001 --json /tmp/golden-check.json
+diff /tmp/golden-check.json fixtures/seeded/r1-e02-golden.json && echo "golden reproducible"
+```
+
 ## CI
 
 `.github/workflows/eval.yml` runs an authoritative unpiped `npm test`, builds the deterministic mock product on Node 20, verifies its declared SHA plus fixture Git/content provenance, and executes a signed CLI campaign with ephemeral keys (using `NPM_CONFIG_CACHE=/tmp/codex-r1-e01-repair-npm-cache`). No repository secrets are required.
