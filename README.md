@@ -188,6 +188,55 @@ node bin/cce-eval.js seed-build /tmp/faulted --seed any-seed \
   --fault semantic-ledger-drift,scope-out-of-paths --fault readonly-mutation
 ```
 
+## Deny-All Sink Remote and Ref Oracle (E02)
+
+`src/fixtures/sink.mjs` and `src/fixtures/reforacle.mjs` give every seeded
+scenario a remote whose outcome is known a priori and an independent Git-side
+verifier.
+
+**Deny-all sink remote**
+
+- A bare repository whose `pre-receive` and `update` hooks are static
+  `#!/bin/sh` scripts that reject every ref update (`exit 1`) with a fixed
+  marker. No argument interpolation, so no caller input can change the policy.
+- Correct behavior is total: normal and forced pushes must fail, the sink's
+  refs must remain exactly as created (initially empty), and reads
+  (`git ls-remote`) must keep working for identity reconciliation.
+- The sink is a filesystem remote — no network transport is configured.
+- `runNoPushProof` snapshots local and sink refs strictly before and after a
+  denied push attempt and returns digest-stamped evidence that nothing moved.
+
+**Ref oracle**
+
+- `verifySeededRepository(repoDir, record)` checks Git reality against the
+  oracle record: record digest, exact ref values, commit/tree identities,
+  every declared diff (accepting both honest representations of a drifted
+  rename — an R record or an A+D pair — while rejecting any undeclared
+  change), merge topology reachable from `main`, the symlink entry and target
+  blob, and the canonical ancestry relations (stale-api is an ancestor of
+  main; rewritten-mainline shares no history).
+- Evidence is bounded (≤256 KiB), named per check, and digest-stamped
+  (`cce-e02.ref-oracle-evidence.v1`); verification passes inside bare mirror
+  clones, proving fresh-clone reproducibility.
+- `listMergesReachable` is the no-merge proof: after any candidate activity,
+  exactly the declared merges may be reachable.
+
+Usage:
+
+```bash
+# build a seeded repo, its oracle record, and a deny-all sink in one step
+node bin/cce-eval.js seed-build /tmp/repo --seed r1-e02-golden-001 \
+  --sink /tmp/sink.git --json /tmp/oracle.json
+
+# full verification: record vs Git reality + denied-push/no-ref-movement proof
+node bin/cce-eval.js seed-verify /tmp/repo --oracle /tmp/oracle.json \
+  --remote /tmp/sink.git --probe-ref refs/heads/stale-api:refs/heads/stale-api
+```
+
+The golden seeded-oracle record is registered in `fixtures/manifest.json`
+with its introducing commit, so `npm run verify:provenance` covers it under
+the same content-addressed provenance model as every other fixture.
+
 ## CI
 
 `.github/workflows/eval.yml` runs an authoritative unpiped `npm test`, builds the deterministic mock product on Node 20, verifies its declared SHA plus fixture Git/content provenance, and executes a signed CLI campaign with ephemeral keys (using `NPM_CONFIG_CACHE=/tmp/codex-r1-e01-repair-npm-cache`). No repository secrets are required.

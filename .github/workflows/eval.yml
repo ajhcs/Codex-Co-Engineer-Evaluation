@@ -35,6 +35,18 @@ jobs:
           ! grep -R "from.*codex-co-engineer/src" src/ || (echo "internal import detected" && exit 1)
           ! grep -R "require.*codex-co-engineer" src/ || (echo "internal require detected" && exit 1)
           echo "black-box guard ok"
+      - name: Build seeded repository with deny-all sink
+        run: |
+          node bin/cce-eval.js seed-build /tmp/cce-seeded-repo \
+            --seed r1-e02-golden-001 \
+            --sink /tmp/cce-seeded-sink.git \
+            --json /tmp/cce-seeded-oracle.json
+      - name: Verify seeded oracle and no-push proof
+        run: |
+          node bin/cce-eval.js seed-verify /tmp/cce-seeded-repo \
+            --oracle /tmp/cce-seeded-oracle.json \
+            --remote /tmp/cce-seeded-sink.git \
+            --probe-ref refs/heads/stale-api:refs/heads/stale-api
       - name: Run tests
         run: npm test
       - name: Exercise signed CLI campaign end to end

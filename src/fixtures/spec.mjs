@@ -211,15 +211,20 @@ export function expectedDiff(spec, fromId, toId) {
   for (const id of exclusive) {
     for (const op of byId.get(id).ops) {
       if (op.op === 'rename') {
+        // Blob identities are taken from the range endpoints: the source as
+        // it exists at fromId, the target as it exists at toId. Narrow pairs
+        // therefore declare pure renames (identical oids), while wide ranges
+        // honestly declare rename-with-drift.
         const src = before.get(op.from);
+        const dst = after.get(op.to);
         renames.push({
           op: 'R',
           path: op.to,
           oldPath: op.from,
           oldMode: src ? src.mode : null,
-          newMode: src ? src.mode : null,
+          newMode: dst ? dst.mode : null,
           oldOid: src ? src.oid : null,
-          newOid: src ? src.oid : null,
+          newOid: dst ? dst.oid : null,
         });
       }
     }

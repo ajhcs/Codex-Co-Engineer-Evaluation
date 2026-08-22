@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0.0",
-  "campaignId": "r1-e01-demo",
+  "campaignId": "r1-e02-oracle-demo",
   "createdAt": "2026-08-21T22:07:05.755Z",
   "harnessVersion": "3.3.0",
-  "description": "R1 E01 deterministic demo campaign",
+  "description": "R1 E01/E02 deterministic demo campaign with seeded-oracle golden provenance",
   "product": {
     "tarballSha256": "84f3071d043fb5b21904b0103daf4ceb3c9d9d06dc78dfdc8af96d740f691a76",
     "version": "3.3.0"
@@ -20,6 +20,12 @@
       "sha256": "9c38be8107642e74c5ae7566af83f16d4fec922266675dc40d97ded6f021eda6",
       "commit": "55c1b5dfc413439c9dcf919843311287a006fa44",
       "bytes": 15
+    },
+    {
+      "path": "seeded/r1-e02-golden.json",
+      "sha256": "86e8991939725c2c66b1240f3e30971eff13d872bd07c74a83733babc708ba5f",
+      "commit": "d623241577e19f1da00b1334da8fd5299327388a",
+      "bytes": 9795
     }
   ],
   "cases": [
